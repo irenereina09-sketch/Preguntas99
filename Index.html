@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Test online – 99 preguntas</title>
+  <style>
+    :root{
+      --bg:#0b0c10; --card:#121316; --muted:#9aa0a6; --fg:#e8eaed; --accent:#7aa2ff;
+      --ok:#1db954; --bad:#ff5c5c; --border:#2a2d33; --btn:#1f2229; --btn-hover:#2a2e37;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background: #0b0c10;
+      color:var(--fg); font:16px/1.45 system-ui,-apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", Arial, "Apple Color Emoji","Segoe UI Emoji";
+      min-height:100svh; display:flex; align-items:center; justify-content:center; padding:18px;
+    }
+    main{
+      width:min(980px,100%); background:#121316;
+      border:1px solid var(--border); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.35); overflow:hidden;
+    }
+    header{
+      padding:18px 20px; border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:center; justify-content:space-between;
+      background:#111;
+    }
+    .brand{display:flex; gap:12px; align-items:center}
+    .logo{width:36px; height:36px; border-radius:10px; background:#7aa2ff; outline:1px solid #0005}
+    h1{font-size:18px; margin:0}
+    .muted{color:var(--muted)}
+    .pill{font-size:12px; padding:4px 8px; border:1px solid var(--border); border-radius:999px; color:var(--muted)}
+    .progress-wrap{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+    progress{appearance:none; width:240px; height:10px; border-radius:999px; overflow:hidden; background:#1a1c22; border:1px solid var(--border)}
+    progress::-webkit-progress-bar{background:#1a1c22}
+    .wrap{padding:22px; display:grid; gap:16px}
+    .card{background:#15171c; border:1px solid var(--border); border-radius:12px; padding:18px}
+    .q-text{font-size:18px; margin:0 0 12px 0; white-space:pre-wrap}
+    ul.options{list-style:none; padding:0; margin:0; display:grid; gap:10px}
+    .option-btn{
+      width:100%; text-align:left; background:var(--btn); color:var(--fg); border:1px solid var(--border);
+      padding:14px 16px; border-radius:12px; cursor:pointer; transition:transform .04s ease, background .2s ease, border-color .2s ease;
+    }
+    .option-btn:hover{background:var(--btn-hover)}
+    .option-btn:active{transform:scale(.998)}
+    .option-btn[disabled]{opacity:.75; cursor:not-allowed}
+    .option-btn.correct{outline:2px solid #1db954; border-color:#1db954}
+    .option-btn.incorrect{outline:2px solid #ff5c5c; border-color:#ff5c5c}
+    .nav{display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap}
+    .btn{background:var(--btn); color:var(--fg); border:1px solid var(--border); padding:12px 14px; border-radius:12px; cursor:pointer}
+    .btn:hover{background:var(--btn-hover)}
+    .btn.success{background:#179b45; border-color:#117a36}
+    .btn.ghost{background:transparent}
+    .footer{padding:14px 22px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; color:var(--muted); flex-wrap:wrap; gap:8px}
+    dialog#result{border:none; border-radius:16px; padding:0; width:min(560px,90vw); background:#121316; color:var(--fg); box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .modal-body{padding:22px}
+    .modal-head{padding:16px 22px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center}
+    .score{font-size:48px; line-height:1; font-weight:700; letter-spacing:-.5px; color:#7aa2ff}
+    .grid{display:grid; gap:12px}
+    .switch{display:inline-flex; align-items:center; gap:8px}
+    .switch input{accent-color:#6ad8ff; width:18px; height:18px}
+  </style>
+</head>
+<body>
+  <main role="application" aria-label="Test interactivo">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Test online – 99 preguntas</h1>
+          <div class="muted">Pregunta <span id="idx">1</span> de <span id="total">99</span></div>
+        </div>
+      </div>
+      <div class="progress-wrap" aria-label="Progreso">
+        <label class="switch"><input id="shuffleToggle" type="checkbox"> Barajar preguntas</label>
+        <progress id="bar" value="0" max="100"></progress>
+        <span class="pill" id="pct">0%</span>
+      </div>
+    </header>
+
+    <section class="wrap">
+      <article class="card" id="questionCard">
+        <p class="q-text" id="qText">Cargando pregunta…</p>
+        <ul class="options" id="options"></ul>
+      </article>
+
+      <nav class="nav">
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="prevBtn" type="button">◀ Anterior</button>
+          <button class="btn" id="nextBtn" type="button">Siguiente ▶</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn ghost" id="resetBtn" type="button" title="Empezar de nuevo">Reiniciar</button>
+          <button class="btn success" id="finishBtn" type="button">Finalizar</button>
+        </div>
+      </nav>
+    </section>
+
+    <div class="footer">
+      <span>Atajos: ↑/↓ para moverte por opciones, ↵ para seleccionar.</span>
+      <span class="muted">Activa “Barajar preguntas” para orden aleatorio.</span>
+    </div>
+  </main>
+
+  <dialog id="result">
+    <div class="modal-head">
+      <strong>Resultado</strong>
+      <form method="dialog"><button class="btn">Cerrar</button></form>
+    </div>
+    <div class="modal-body grid">
+      <div class="score" id="scoreText">0%</div>
+      <div id="summary" class="muted"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="btn" id="reviewBtn" type="button">Revisar preguntas</button>
+        <button class="btn" id="againBtn" type="button">Reiniciar test</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const LOCK_AFTER_ANSWER = true;
+    const L = l => ({A:0,B:1,C:2,D:3}[String(l).trim().toUpperCase()] ?? null);
+
+    // ==== PREGUNTAS (1-99) ====
+    const BANK = [
+      {prompt:"A1.21.01 – During descent the controller maintains a cabin rate to equal cabin pressure to landing field pressure with a maximum descent rate of…", options:["500 ft/min.","750 ft/min.","1000 ft/min.","FMGS sets the rate depending of the landing elevation."], correctIndex:L('B')},
+      {prompt:"A1.21.02 – “HOT AIR FAULT” light illuminates on the air conditioning panel.", options:["The hot air pressure regulator valve opens and the trim air valve closes.","The hot air pressure regulator valve closes and the trim air valve opens.","The hot air pressure regulator valve closes and the trim air valve closes automatically.","None of the above."], correctIndex:L('C')},
+      {prompt:"A1.21.03 – In normal flight, the avionics ventilation system controls the temperature of the cooling air by…", options:["Adding air conditioned air to the flow.","Extracting air overboard.","Adding air from avionics bay.","Passing air through a skin heat exchanger."], correctIndex:L('D')},
+      {prompt:"A1.21.04 – The emergency RAM AIR pushbutton is ON. What happens?", options:["The RAM AIR valve opens only if DITCHING is selected.","The outflow valve opens about 50% only if it is under manual control.","We always have Emergency Ram Air flowing to the mixer unit regardless of differential pressure.","All answers are false."], correctIndex:L('D')},
+      {prompt:"A1.21.05 – Temperature regulation is automatic and controlled by…", options:["One zone controller, two packs controllers and two ACSC in all aircraft.","One zone controller and two packs controllers for MSN’s ≤ 2472 (older aircrafts).","Two ACSC for MSN’s ≥ 2736 (newer aircrafts).","Answers b + c are correct."], correctIndex:L('D')},
+      {prompt:"A1.21.06 – About the optimized temperature regulation…", options:["The system optimizes the temperature only when a pack is failed.","The system optimizes the temperature acting on the trim air valves.","The system optimizes the temperature only when the selected temperature is from 23° to 27°.","All above answers are correct."], correctIndex:L('B')},
+      {prompt:"A1.21.07 – The Packs Ram Air inlet flaps close during take-off and landing to avoid ingestion of foreign matter.", options:["False in all fleet.","True in all fleet.","True only in aircraft with Zone Controller and Pack Controller (MSN’s ≤ 2472).","True only in aircraft with ACSC (MSN’s ≥ 2736)."], correctIndex:L('B')},
+      {prompt:"A1.21.08 – “HOT AIR” pressure regulator valve failed open… What happens?", options:["Optimized temperature regulation is lost.","The temperature stays at the previously selected temperature value.","No effect.","It depends on the Trim air valves position when failed."], correctIndex:L('C')},
+      {prompt:"A1.21.09 – Bleed air supplied from the APU (APU bleed valve open), the pack flow is automatically selected…", options:["High.","Normal.","Low.","A 20% greater."], correctIndex:L('A')},
+      {prompt:"A1.21.10 – Trim air valve, each one adjusts the temperature by…", options:["Adding hot air.","Adding cold fresh air.","By modulating the pack flow control valve.","Mixing recirculated cabin air."], correctIndex:L('A')},
+      {prompt:"A1.21.11 – “HOT AIR” pressure regulating valve…", options:["Regulates the pressure of hot air tapped upstream of the packs.","It is spring loaded in open position, in the absence of air.","Opens automatically in case of duct overheat.","Could be regulated manually."], correctIndex:L('A')},
+      {prompt:"A1.21.12 – Pack flow control valve…", options:["It is pneumatically-operated and electrically-controlled.","It is electrically-operated and pneumatically-controlled.","Opens automatically during engine starting.","It works independently of the engine starting."], correctIndex:L('A')},
+      {prompt:"A1.21.13 – The zone temperature selectors are located in…", options:["The cockpit in the overhead panel.","The cabin in the FAP."], correctIndex:L('A')},
+      {prompt:"A1.21.14 – Engine bleed press demand, when the cooling demand in one zone cannot be satisfied…", options:["The minimum idle must be increased manually.","The minimum idle is increased automatically.","In any case, flight idle is sufficient.","None of the above."], correctIndex:L('B')},
+      {prompt:"A1.21.15 – Trim air valves are controlled by…", options:["The zone controller.","The Anti-ice valve.","The Hot air pressure regulating valve.","The zone controller or the ACSC on MSN’s ≥ 2736."], correctIndex:L('D')},
+      {prompt:"A1.21.16 – The mixer unit is connected to…", options:["Packs, recirculated cabin air, emergency ram air inlet and LP ground inlets.","Packs, emergency ram air inlet and LP ground connector.","Packs and recirculated cabin air.","Packs and LP ground connector."], correctIndex:L('A')},
+      {prompt:"A1.21.17 – Should the ECAM display “AIR COND CTL 1 (2)-A (B) FAULT in models with MSN’s ≥ 2736… What is happening?", options:["Zone controller failure.","Lane A (B) of ACSC 1 (2) fails.","Pack compressor outlet temperature >260° or pack outlet temperature >95° C.","Valve disagree with selected position, or valve closed."], correctIndex:L('B')},
+      {prompt:"A1.21.18 – Should the ECAM display on ground “VENT AVNCS SYS FAULT”…", options:["Flight Crew should check the MEL and call maintenance.","Flight Crew should perform the ECAM actions and, previous to the STATUS review, refer to QRH to perform the AEVC System Reset.","Flight Crew should disembark the passengers, allowing maintenance to work.","No actions required. Crew awareness."], correctIndex:L('B')},
+      {prompt:"A1.21.19 – The pack flow control valve closes automatically in case of…", options:["Pack Overheat (On ground only), engine start, or operation of the fire or ditching push button.","Bleed valve failure, pack outlet overpressure.","Answers A and B are correct.","Associated BMC failure."], correctIndex:L('A')},
+      {prompt:"A1.21.20 – If pack controller fails (primary and secondary channel failure), the outlet pack temperature is pneumatically regulated at…", options:["10° C.","25° C.","Between 5° C and 30° C in a maximum of six minutes.","24° C."], correctIndex:L('C')},
+      {prompt:"A1.21.21 – About the ACSC’s…", options:["ACSC 1 regulates cockpit temperature, ACSC 2 regulates the temperature of the two cabin zones.","Each ACSC has two lanes.","One lane failure of one ACSC has no effect.","All above answers are correct."], correctIndex:L('D')},
+      {prompt:"A1.21.22 – APU bleed air, the zone controller or the ACSC in MSN’s >2472 sends a demand signal to increase the APU flow when a zone temperature cannot be satisfied. This signal is sent to…", options:["Pack Ram Air Inlet Flap.","APU ECB (Electronic Control Box).","Pack Outflow Control Valve.","ECU."], correctIndex:L('B')},
+      {prompt:"A1.21.24 - In flight, if Cabin Pressure Controller (CPC) Nº 1 fails…", options:["Flight crew may take over with the manual cabin pressure control.","It transfers automatically to CPC 2.","Flight crew may select manually CPC 2.","Flight crew may manually select the landing elevation."], correctIndex:L('D')},
+      {prompt:"A1.21.25 - The outflow valve is powered by…", options:["Either of two electric motors.","Either of three electric motors.","Either of four electric motors.","Two manual motors and two automatic motors."], correctIndex:L('B')},
+      {prompt:"A1.21.26 - Airplane on ground after landing for more than 55 seconds, the outflow valve is…", options:["Fully open.","Fully closed.","Positioned accordingly to the FMGS demands.","Opened at 50%."], correctIndex:L('B')},
+      {prompt:"A1.21.27 - When the RAM AIR pushbutton is ON, if it is under automatic control, the system will drive the outflow about 50% open if differential pressure is…", options:["Greater than 1.5 PSI.","Below 3 PSI.","Below 1 PSI.","0 PSI."], correctIndex:L('A')},
+      {prompt:"A1.21.28 - The function of the safety valves is to avoid…", options:["Cabin pressure from going too high (8.6 PSI above ambient).","Cabin pressure from going too low (1 PSI below ambient).","Answers A and B are correct.","None of the above."], correctIndex:L('C')},
+      {prompt:"A1.21.29 - When landing elevation is set to AUTO, the system uses the FMGC data to construct and optimize a pressure schedule.", options:["False.","True."], correctIndex:L('B')},
+      {prompt:"A1.21.30 - On ECAM CABIN PRESS page, the outflow indicator changes to amber if…", options:["It is fully closed.","The valve opens more than 95% during flight.","It is fully open on ground.","It is about 50% open."], correctIndex:L('B')},
+      {prompt:"A1.21.31 - On ECAM Cabin Press page, the safety valves indicator changes to amber if…", options:["Fail of at least one electric motor of Outflow Valve.","At least one safety valve is open.","Both safety valves are closed.","Answers A and B are correct."], correctIndex:L('B')},
+      {prompt:"A1.21.32 - When does the automatic pressurization start?", options:["Starting the engines.","During the take-off roll.","During taxi.","At lift off."], correctIndex:L('B')},
+      {prompt:"A1.21.33 - An automatic transfer between the two CPC’s occurs when…", options:["70 s after landing.","If the operating system fails.","Moving the LDG ELEV knob out of the AUTO position.","Answers A and B are correct."], correctIndex:L('D')},
+      {prompt:"A1.21.34 - Avionics compartment smoke detector is located…", options:["In the avionics compartment.","In the ventilation extract overboard duct.","Inside the skin heat exchanger.","In the passengers cabin."], correctIndex:L('B')},
+      {prompt:"A1.21.35 - When both the blower and the extract pushbuttons are set to the override position, ventilation air is supplied from…", options:["Air conditioning system via the Skin Air Inlet Valve.","The Cargo Underfloor via the Skin Exch Inlet Valve.","Air conditioning system via the Air Cond Inlet Valve.","Air conditioning system via the Skin Air Outlet Valve."], correctIndex:L('C')},
+      {prompt:"A1.21.36 - In normal operation, what is the maximum cabin altitude?", options:["8.000 feet.","9.550 + 350 feet.","14.000 feet.","7.400 feet."], correctIndex:L('A')},
+      {prompt:"A1.21.37 - Maximum negative differential cabin pressure is…", options:["0 PSI.","-1 PSI.","2 PSI.","0.1 PSI."], correctIndex:L('B')},
+      {prompt:"A1.21.38 - Maximum positive differential cabin pressure is…", options:["6.05 PSI.","9.0 PSI.","8.06 PSI.","8.0 PSI"], correctIndex:L('B')},
+      {prompt:"A1.21.39 - On MSN > 2472… Which unit (or computer) depressurizes the aircraft in case of abnormal residual pressure on ground?", options:["The Zone Controller.","The Pack controller.","The ACMS.","The RPCU."], correctIndex:L('D')},
+      {prompt:"A1.21.40 - When the guarded \"RAM AIR\" pushbutton is set to ON… Say what happens.", options:[
+        "If cabin differential pressure is 1 PSI or greater: The outflow valve control remains normal. Emergency Ram airflow is directly supplied to the mixer unit.",
+        "If cabin differential pressure is less than 1 PSI: The outflow valve opens to about 50% when under automatic control. It does not open when under manual control. Emergency Ram air flows directly to the mixer unit.",
+        "If cabin differential pressure is less than 1 PSI: The outflow valve opens to about 50% when under automatic control. It does not open when under manual control. Emergency Ram air flows directly to the mixer unit if the DITCHING pushbutton is set to ON.",
+        "—"
+      ], correctIndex:L('B')},
+      {prompt:"A1.21.41 - The reference temperature set by pilots can be fine tuned for each cabin zone through the temperature control panel installed in FAP. Say the right answer.", options:["Only for aircrafts with ACSC (MSN’s ≥ 2736).","This is true for all A320 fleet.","This is False.","—"], correctIndex:L('A')},
+      {prompt:"A1.21.42 - In case of emergency descent…", options:["Disconnect autopilot and autothrust.","The use of autopilot and autothrust is highly recommended.","Immediately extend speedbrakes.","Select TCAS mode on TA."], correctIndex:L('B')},
+      {prompt:"A1.21.43 - Should the two lanes of an ACSC fail in models with MSN’s ≥ 2736…", options:[
+        "ECAM displays ACSC 1 or 2 FAULT. The remaining ACSC takes over.",
+        "ECAM displays ACSC 1 or 2 FAULT. The related pack delivers a fixed temperature of 21° C in this zone.",
+        "The related pack is lost, and hot air pressure-regulating valve and associated trim air valves closes.",
+        "Answers “b” + “c” are right."
+      ], correctIndex:L('C')},
+      {prompt:"ATA 22 - 1 - When the messages \"MAP NOT AVAIL\" and \"SET OFFSIDE RNG/MODE\" are displayed on the ND:", options:["IRS are not aligned yet.","The FMGCs are not synchronized (independent mode).","ND on the side with failed FMGC must be set on the same range or mode as the other ND.","The display (CRT or LCD) has failed."], correctIndex:L('C')},
+      {prompt:"ATA 22 - 2 - Which are the AP/FD basic modes?", options:["PITCH and ROLL.","HDG or TRK and V/S or FPA.","ALT and NAV.","SPD and HDG"], correctIndex:L('C')},
+      {prompt:"ATA 22-3 – Aircraft in clean configuration, operating in NORMAL LAW. When the angle of attack exceeds the Alpha-Floor threshold…", options:[
+        "Stall Warning is triggered.",
+        "TOGA thrust is applied regardless of thrust lever position from lift-off to landing.",
+        "TOGA thrust is applied regardless of thrust lever position from lift-off to 100 ft RA on approach.",
+        "TOGA thrust is applied regardless of thrust lever position from lift-off to 1000 ft RA on approach."
+      ], correctIndex:L('B')},
+      {prompt:"ATA 22-4 – When both thrust levers are set to the idle detent, A/THR is disconnected. How could it be activated again?", options:[
+        "Moving thrust levers out of IDLE.",
+        "Pushing the FCU A/THR push button while thrust levers are within the active range, including idle detent.",
+        "Setting both thrust levers to the CL detent.",
+        "Moving both thrust levers out of the IDLE detent, within the active range, and pressing A/THR push button on the FCU."
+      ], correctIndex:L('C')},
+      {prompt:"ATA 22-5 – Choose the statement that KEEPS A/THR active:", options:[
+        "Both thrust levers are set to the IDLE detent.",
+        "Pushing A/THR PB on the FCU.",
+        "When listening the Auto Call-out “RETARD”.",
+        "Pushing the instinctive disconnect pushbuttons on the thrust levers."
+      ], correctIndex:L('B')},
+      {prompt:"ATA 22-6 – What does an aural “TRIPLE CLICK” mean during an ILS/GLS approach?", options:["A level 3 warning.","There is a primary failure, be prepared for “GO AROUND”.","Flaps conf 3 and landing gear not down.","“LANDING CAPABILITY” downgraded."], correctIndex:L('C')},
+      {prompt:"ATA 22-7 – The active FLT PLN is erased when:", options:["At landing when speed is below 80 Kt.","At landing when the wheels make contact with the runway.","During the Done phase, 30 s after landing.","After engines shutdown at the gate."], correctIndex:L('D')},
+      {prompt:"ATA 22-8 – Which is the main input used to trigger the ALPHA FLOOR condition?", options:["Minimum Speed.","Aircraft weight.","Maximum Speed.","Angle of Attack."], correctIndex:L('C')},
+      {prompt:"ATA 22-9 – FMGSs and FCU run through various internal tests…", options:["On ground, at electrical power up.","We must allow enough time (3 min) for tests completion without pressing pushbuttons.","In flight, when there is a failure.","Answers a+b are correct."], correctIndex:L('D')},
+      {prompt:"ATA 22-10 – RUDDER TRAVEL LIMITATION is a function of:", options:["The FACs.","FACs in normal law and ELACs in alternate law.","ELACs only.","ELACs in normal law and FACs in alternate law."], correctIndex:L('D')},
+      {prompt:"ATA 22-11 – Say in which case the AP will not disengage:", options:["If we “override” the side stick in roll.","If we “override” the side stick in pitch.","With single failure of any MCDU.","If we “override” at same time on the three axis."], correctIndex:L('A')},
+      {prompt:"ATA 22-12 – The Flight Guidance (FG) provides the following functions:", options:["AP, Flight plan, A/THR.","AP, Performance, FLIGHT PLAN.","AP, FD, A/THR.","FM (Flight Management), AP, A/THR."], correctIndex:L('C')},
+      {prompt:"ATA 22-13 – The Radio navigation tuning function is performed by:", options:["The FG (Flight Guidance) part of the FMGC.","The FM (Flight Management) part of the FMGC.","The DMC.","The MCDU."], correctIndex:L('C')},
+      {prompt:"ATA 22-14 – On NEO acft with MSN 10830–11455. In the event of ALPHA FLOOR engagement with A/THR ON… Say the right answer:", options:[
+        "To cancel the ALPHA FLOOR or TOGA LK, we must disconnect the autothrust.",
+        "Once the ALPHA FLOOR conditions are no longer applicable and speed is above VLS, we must disconnect the autothrust to cancel the ALPHA FLOOR or TOGA LK.",
+        "Once the ALPHA FLOOR conditions are no longer applicable and speed is above VLS, the autothrust reengages automatically.",
+        "This aircrafts do not have the ALPHA FLOOR mode."
+      ], correctIndex:L('B')},
+      {prompt:"ATA 22-15 – During normal FMGC operation:", options:["Only one FMGC is working at a time.","FMGC 1 has the priority while FMGC 2 is on reserve.","One FMGC is the master while the other is the slave.","Both FMGC’s are working independently from each other."], correctIndex:L('C')},
+      {prompt:"ATA 22-16 – The FCU allows to:", options:["Modify the Flight Plan in the FM (Flight Management) part.","Select the Guidance Targets of AP/FD selected modes.","Select Radio Navigation Frequencies.","Align the IRS."], correctIndex:L('C')},
+      {prompt:"ATA 22-17 – The AUTOLAND warning flashes with loss of Glide Slope signal between…", options:["250 ft and 100 ft.","200 ft and 50 ft.","200 ft and 100 ft.","200 ft and 20 ft."], correctIndex:L('B')},
+      {prompt:"ATA 22-18 – About the RUDDER TRAVEL LIMITATION function…", options:[
+        "If both FAC’s lose the Rudder Travel Limitation function, this function is shifted to ELAC 2 or ELAC 1.",
+        "It limits rudder deflection based on speed in order to avoid high structural loads.",
+        "If both FAC’s lose the Rudder Travel Limitation function, this function is shifted to primary FMGC (FMGC in control).",
+        "Answers b + c are correct."
+      ], correctIndex:L('C')},
+      {prompt:"ATA 22-19 – About Yaw Damping with AP engaged:", options:[
+        "Stabilizes the aircraft in yaw and coordinates its turn.",
+        "The FMGC sends orders to the FAC to give yaw damping during approach.",
+        "The FMGC sends orders to the FAC to give Yaw control for runway alignment in ROLL OUT mode.",
+        "All above answers are right."
+      ], correctIndex:L('B')},
+      {prompt:"ATA 22-20 – Thrust Levers set in CLB, if the A/THR fails; what happens to the engine thrust?", options:["Climb thrust is maintained.","Actual thrust is maintained.","It adjusts to the thrust levers position.","Gradually adjusts to the thrust levers position."], correctIndex:L('D')},
+      {prompt:"ATA 22-21 – During Takeoff, the A/THR is:", options:["The A/THR is automatically connected and active.","The A/THR is automatically armed but not active.","The A/THR will not connect automatically and the engines are controlled by the thrust levers.","The A/THR will not connect automatically and engines are controlled by the last reference of thrust."], correctIndex:L('B')},
+      {prompt:"ATA 22-22 – Which of the following AP/FD are managed modes:", options:["NAV, OP DES, LOC, RWY, RWY TRK.","HDG, NAV, APPR, LOC, GA TRK.","NAV, APP NAV, LOC, RWY TRK, GA TRK.","APP NAV, LOC, FINAL APP, FPA."], correctIndex:L('B')},
+      {prompt:"ATA 22-23 – The main units of the FMGS are:", options:["2 FMGC – 2 MCDU – 2 FAC – 2 FCU.","2 FMGC – 2 MCDU – 2 FAC – 1 FCU.","2 FMGC – 2 MCDU – 2 FAC – 2 ECAM.","2 FMGC – 2 MCDU – 2 ECAM – 1 FCU."], correctIndex:L('C')},
+      {prompt:"ATA 22-24 – When electrical power is initially connected on ground, the MCDU will automatically display:", options:["The AIRPORT page.","The INIT page.","The DATA page.","The STATUS page."], correctIndex:L('B')},
+      {prompt:"ATA 22-25 – If the message: “CHECK WEIGHT” appears on the MCDU… In which page can we correct the FOB or ZFW if necessary?", options:["I/O PERFORMANCE (PERF).","PROGRESS (PROG).","FUEL PREDICTION (FUEL PRED).","FPLN."], correctIndex:L('C')},
+      {prompt:"ATA 22-26 – SRS TO mode disengages when one of the following occurs…", options:["When the FCU-selected altitude is captured.","When reaching acceleration altitude.","When another vertical mode engages.","All the above answers are correct."], correctIndex:L('D')},
+      {prompt:"ATA 22-27 – We have the “EXPEDITE” mode engaged. To disengage it, one of the following actions is not correct:", options:["Pull the “V/S-FPA” selector knob.","Push the “ALT” selector knob.","Pull the “ALT” selector knob.","Pressing again the “EXPED” pushbutton."], correctIndex:L('D')},
+      {prompt:"ATA 22-28 – How can both autopilots be engaged at the same time?", options:["When “LAND” is green on the FMA.","When the aircraft has intercepted the glide slope.","When it has intercepted the localizer.","After arming APPR on the FCU on ILS, GLS or SLS approaches."], correctIndex:L('D')},
+      {prompt:"ATA 22-29 – How is the active flight plan displayed on the ND?", options:["With a BLUE LINE.","With a YELLOW LINE.","With a GREEN LINE.","With a WHITE "], correctIndex:L('D')},
+      {prompt:"ATA 22-30 – When would the Engine Out procedure be automatically displayed on the MCDU if an engine fails?", options:["At any time.","Only during takeoff.","Only during takeoff but before the Diversion Point.","During cruise."], correctIndex:L('C')},
+      {prompt:"ATA 22-31 – What color is used to represent the engine out procedure on the ND?", options:["Blue.","Green.","White.","Yellow."], correctIndex:L('C')},
+      {prompt:"ATA 22-32 – What are the FMGC main parts?", options:["FM and FCU.","FM and FG.","AP and A/THR.","FM, FE and FG."], correctIndex:L('D')},
+      {prompt:"ATA 22-33 – How often is the FMGC navigation database revised?", options:["Every 30 days.","Every 28 days.","Every 6 months.","Only if there are a lot of changes."], correctIndex:L('B')},
+      {prompt:"ATA 22-34 – In which page of the MCDU can we view the FMGC tuned radio navaids?", options:["Radio Nav page.","Prog Page.","Selected Navaids page.","A + C."], correctIndex:L('B')},
+      {prompt:"ATA 22-35 – Select the true statement about BACK UP NAV mode.", options:[
+        "Is to be used only in case of FM 1+2 failure in MSN 3651 and subsequent.",
+        "BACK UP NAV mode is not related to FM, but to Flight Control Laws.",
+        "With BACK UP NAV active, NAV is available to be used by AP/FD.",
+        "BACK UP NAV mode is activated when all IRS and GPS are lost."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-36 – Select the correct statement regarding ALPHA FLOOR:", options:[
+        "Alpha Floor is disconnected just moving Thrust Levers.",
+        "You can disconnect Alpha Floor while A/THR is engaged.",
+        "Alpha Floor is available from Lift-Off to 100 ft RA on approach when the Flight Controls are in NORMAL LAW.",
+        "Once Alpha Floor is activated, you cannot reconnect A/THR."
+      ], correctIndex:L('A')},
+      {prompt:"ATA 22-37 – Select the true statement.", options:[
+        "Wind to be inserted in PERF APPR page must include gusts provided by TWR or ATIS.",
+        "Gusts must not be inserted in PERF APPR pages as GS mini takes into account the instantaneous gust.",
+        "GS mini is indicated on PFD with a magenta triangle that moves with gusts.",
+        "The magenta triangle on PFD is the target speed, and does not move with the Wind."
+      ], correctIndex:L('C')},
+      {prompt:"ATA 22-38 – While taxiing the following message appears on the ECAM: AUTO FLT FCU 1 FAULT. The crew must:", options:[
+        "Straight away reset the FCU CB’s as they know their location.",
+        "Perform a FMGC reset because the FCU is controlled by the FMGC.",
+        "Continue taxiing as it is not mandatory to do any reset or consult the MEL.",
+        "Act according to the standard failure procedure sequence, applying “SYSTEM RESET TABLE” procedure before reading STS and, as the last step if still necessary, consider applying the MEL."
+      ], correctIndex:L('B')},
+      {prompt:"ATA 22-39 – The FAC computes data for the flight envelope and speed functions. It also provides low energy warnings and:", options:[
+        "Windshear detection.","Wind indication and speed on ND.","Ground Speed on ND.","All of the above."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-40 – Can we fly approaches based on Radio navaids with FINAL APP without “GPS PRIMARY”?", options:[
+        "No. GPS PRIMARY is compulsory for RNAV and Radio navaids approaches using FINAL APP mode.",
+        "Yes, but the reference navaid must be tuned and monitored during the approach."
+      ], correctIndex:L('A')},
+      {prompt:"ATA 22-41 – Concerning position update at take off:", options:[
+        "It is always done.","It is always done with GPS Primary available.","It is never done with GPS Primary available.","It is never done."
+      ], correctIndex:L('B')},
+      {prompt:"ATA 22-42 – On aircrafts equipped with the FMS2 HONEYWELL the optimal cruising level shown on the MCDU:", options:[
+        "It is a fix value for the entire flight.","It is calculated considering only the GW.","It will assume a minimum of 5 minutes at cruising level.","All of the above."
+      ], correctIndex:L('C')},
+      {prompt:"ATA 22-43 – Concerning automatic Thrust Reduction and Retard mode:", options:[
+        "It is available during Automatic Landing.","The RETARD mode engages approximately at 30 ft RA and remains engaged until both thrust levers are set to IDLE.","In an Automatic Landing, a “RETARD” call out is generated at 10 ft.","Answers b + c are correct."
+      ], correctIndex:L('C')},
+      {prompt:"ATA 22-44 – How do we preset a HDG/TRK before a GO AROUND?", options:[
+        "You can preset HDG/TRK when LOC*, LOC, LOC B/C*, LOC B/C, LAND, FLARE, ROLL OUT or GA TRK are engaged.",
+        "We should Pull Out the HDG/TRK knob and select the desired value.",
+        "We should turn the HDG/TRK knob to select the desired value.",
+        "A + C must occur."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-45 – On MSN 6328 the Vapp, without in-flight failures, is limited between VLS+5 minimum and VLS+15 as maximum.", options:["True.","False."], correctIndex:L('A')},
+      {prompt:"ATA 22-46 – The AUTOLAND red light below 200 ft is triggered when:", options:[
+        "AP1 is disconnected.","Loss of LOC signal below 15 ft and loss of GS signal below 100 ft.","Excessive deviation of G/S signal above 15 ft with flashing of G/S deviation scales.","The difference between both radio altimeter indications is greater than 15 ft."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-47 – IF the AP/FD TCAS MODE engages when flying with A/THR disconnected…", options:[
+        "The A/THR becomes armed or active, depending on the thrust lever position.","PF must connect A/THR in SPEED mode.","PF must fly the RA with A/THR off complying with V/S required.","Answers a+b+c are false."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-48 – When AP/FD TCAS mode is engaged, ALPHA FLOOR is temporarily inhibited.", options:["True.","False."], correctIndex:L('A')},
+      {prompt:"ATA 22-49 – When the AP/FD TCAS MODE arms…", options:[
+        "The FMA displays TCAS (in blue) on the third line of the second column in FMA.","If another vertical mode is armed (or engaged), this vertical mode remains armed (or engaged).","The AP and FD’s engagement status does not change.","Answers a+b+c are correct."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-50 – Select the right answer about AP/FD TCAS MODE when the CLEAR OF CONFLICT aural alert sounds:", options:[
+        "The AP/FD TCAS mode is disarmed only after disconnecting the AP engaged.","The AP/FD provides guidance toward the previous FCU selected altitude.","The AP/FD TCAS mode automatically disengages.","Answers b + c are correct."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-51 – Flying in cruise we detect CAT 3 DUAL inoperative in STS. Select the right answer:", options:[
+        "This is only available for A320NEO acft.","Usually, the root cause is an ADR or IR rejection by FAC or FMGC.","If no other failure is detected, changing AP in command may allow the CAT 3 DUAL function to be recovered.","Answers b + c are correct."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-52 – About MCDU NAV B/UP (from MSN 03651-onwards).", options:[
+        "It allows the crew to monitor the navigation and also provides some basic flight planning functions in case of FM 1+2 failure.","This MCDU function is used ONLY in the event of ECAM NAV ADR 1+2+3 FAULT.","It is available in MCDU only if we set ADR 1+2+3 to OFF following Unreliable Speed Indication Procedure.","Answers b + c are correct."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-53 – Concerning AP/FD TCAS mode:", options:[
+        "Is a vertical guidance mode of the AP/FD.","The TCAS mode engages even if both APs and both FDs are disengaged.","If the TCAS mode engages when both APs and FDs are disengaged, HDG automatically engages.","Answers a+b+c are correct."
+      ], correctIndex:L('A')},
+      {prompt:"ATA 22-54 – About AP/FD TCAS mode. Choose the right answer:", options:[
+        "The TCAS mode arms, when a TCAS TA is triggered.","The TCAS mode engages, when a TCAS RA is triggered.","As soon as we set the TCAS MODE SEL to TA/RA before Take Off, the TCAS Mode is armed during all the flight. It engages when a TCAS RA is triggered.","Answers a+b are correct."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-55 – AP/FD TCAS mode engagement conditions:", options:[
+        "If the AP/FD TCAS mode engages, when a lateral mode is engaged, this lateral mode remains engaged.","If the AP/FD TCAS mode engages, when a vertical mode is engaged, this vertical mode disengages.","When the AP/FD TCAS mode is engaged, only disengages any lateral mode. The vertical mode remains engaged.","Answers a+b are correct."
+      ], correctIndex:L('D')},
+      {prompt:"ATA 22-56 – If a failure triggers the “FUEL CONSUMPT INCRSD” message on the ECAM STATUS page complemented with a “FMS PRED UNRELIABLE” line … say the correct answer:", options:[
+        "You may use the Surface’s Flysmart App to compute accurate fuel predictions.","It highlights the unreliability of the FMS.","The failure increases fuel consumption.","Answers a+b+c are correct"
+      ], correctIndex:L('D')},
+      {prompt:"Pregunta 99 – (Completar enunciado si corresponde)", options:["A","B","C","D"], correctIndex:L('D')}
+    ];
+
+    // ==== LÓGICA ====
+    const state = { i: 0, answers: Array(BANK.length).fill(null), order: [...Array(BANK.length).keys()] };
+    const qText = document.getElementById('qText');
+    const optionsEl = document.getElementById('options');
+    const barEl = document.getElementById('bar');
+    const pctEl = document.getElementById('pct');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const finishBtn = document.getElementById('finishBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const shuffleToggle = document.getElementById('shuffleToggle');
+    const idxSpan = document.getElementById('idx');
+    const totalSpan = document.getElementById('total');
+
+    const resultDlg = document.getElementById('result');
+    const scoreText = document.getElementById('scoreText');
+    const summary = document.getElementById('summary');
+    const reviewBtn = document.getElementById('reviewBtn');
+    const againBtn = document.getElementById('againBtn');
+
+    let optionButtons = [];
+
+    function shuffleArray(arr){
+      for(let i = arr.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function applyShuffle(on){
+      state.order = [...Array(BANK.length).keys()];
+      if(on){ shuffleArray(state.order); }
+      state.i = 0;
+      state.answers = Array(BANK.length).fill(null);
+      render();
+    }
+
+    function currentQuestion(){
+      const realIndex = state.order[state.i];
+      return { q: BANK[realIndex], realIndex };
+    }
+
+    function updateHeader(){
+      totalSpan.textContent = BANK.length;
+      idxSpan.textContent = state.i + 1;
+      const answered = state.answers.filter(Boolean).length;
+      const pct = Math.round((answered/BANK.length)*100);
+      barEl.value = pct; pctEl.textContent = pct + '%';
+    }
+
+    function render(){
+      updateHeader();
+      const { q } = currentQuestion();
+      qText.textContent = q.prompt;
+      optionsEl.innerHTML = '';
+      optionButtons = q.options.map((text, idx) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.type = 'button';
+        btn.textContent = text;
+        btn.addEventListener('click', () => handleAnswer(idx));
+        li.appendChild(btn);
+        optionsEl.appendChild(li);
+        return btn;
+      });
+      const prev = state.answers[state.i];
+      if(prev) lockAndReveal(prev.selected);
+      prevBtn.disabled = state.i === 0;
+      nextBtn.disabled = state.i === BANK.length - 1;
+      setTimeout(() => optionButtons[0]?.focus(), 0);
+    }
+
+    function handleAnswer(selectedIdx){
+      const already = state.answers[state.i];
+      if(already && LOCK_AFTER_ANSWER) return;
+      const { q } = currentQuestion();
+      const isCorrect = selectedIdx === q.correctIndex;
+      state.answers[state.i] = { selected: selectedIdx, correct: isCorrect };
+      lockAndReveal(selectedIdx);
+      updateHeader();
+      if(LOCK_AFTER_ANSWER && state.i < BANK.length - 1){
+        setTimeout(() => { state.i++; render(); }, 200);
+      }
+    }
+
+    function lockAndReveal(selectedIdx){
+      const { q } = currentQuestion();
+      optionButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('correct','incorrect');
+        if(idx === q.correctIndex) btn.classList.add('correct');
+        if(idx === selectedIdx && selectedIdx !== q.correctIndex) btn.classList.add('incorrect');
+      });
+    }
+
+    prevBtn.addEventListener('click', () => { state.i = Math.max(0, state.i-1); render(); });
+    nextBtn.addEventListener('click', () => { state.i = Math.min(BANK.length-1, state.i+1); render(); });
+    resetBtn.addEventListener('click', () => applyShuffle(shuffleToggle.checked));
+    finishBtn.addEventListener('click', () => {
+      const unanswered = state.answers.reduce((n,a)=> n + (a?0:1), 0);
+      if(unanswered > 0){
+        const go = confirm(`Hay ${unanswered} pregunta(s) sin contestar. ¿Quieres finalizar igualmente?`);
+        if(!go) return;
+      }
+      showResults();
+    });
+    shuffleToggle.addEventListener('change', e => applyShuffle(e.target.checked));
+
+    function showResults(){
+      const total = BANK.length;
+      const correct = state.answers.filter(a => a && a.correct).length;
+      const pct = Math.round((correct/total)*100);
+      scoreText.textContent = pct + '%';
+      summary.innerHTML = `<div>Correctas: <strong>${correct}</strong> / ${total}</div>
+                           <div>Nota sobre 100%: <strong>${pct}</strong></div>`;
+      if(typeof resultDlg.showModal === 'function'){
+        resultDlg.showModal();
+      }else{
+        alert(`Nota: ${pct}% (${correct}/${total})`);
+      }
+    }
+
+    reviewBtn.addEventListener('click', () => {
+      resultDlg.close();
+      const firstWrong = state.answers.findIndex(a => a && !a.correct);
+      state.i = firstWrong >= 0 ? firstWrong : 0;
+      render();
+    });
+    againBtn.addEventListener('click', () => { resultDlg.close(); applyShuffle(shuffleToggle.checked); });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      applyShuffle(false);
+    });
+  </script>
+</body>
+</html>
